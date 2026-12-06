@@ -1,0 +1,17 @@
+{
+  "name": "pre-commit-hooks",
+  "short_name": "pre-commit-hooks",
+  "description": "19 open-source pre-commit hooks that scan secrets, IaC, Kubernetes, Dockerfiles and shell before the commit.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#07090c",
+  "theme_color": "#07090c",
+  "icons": [
+    {
+      "src": "assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

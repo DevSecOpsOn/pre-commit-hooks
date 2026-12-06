@@ -1,0 +1,13 @@
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Generated bundles, test fixtures and local design artifacts"
+paths = [
+  '''site/node_modules''',
+  '''site/dist''',
+  '''tests/fixtures''',
+  '''local-test-case''',
+  '''hooks/pluto/test''',
+  '''.stitch'''
+]

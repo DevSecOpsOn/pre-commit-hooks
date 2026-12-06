@@ -1,8 +1,26 @@
 # Welcome to the DevSecOpsOn Pre-Commit Hooks Project
 
+[![CI](https://github.com/DevSecOpsOn/pre-commit-hooks/actions/workflows/ci.yml/badge.svg)](https://github.com/DevSecOpsOn/pre-commit-hooks/actions/workflows/ci.yml)
+[![Pages](https://github.com/DevSecOpsOn/pre-commit-hooks/actions/workflows/pages.yml/badge.svg)](https://github.com/DevSecOpsOn/pre-commit-hooks/actions/workflows/pages.yml)
+[![Live site](https://img.shields.io/badge/site-live-00c47a?style=flat-square)](https://devsecopson.github.io/pre-commit-hooks/)
 [![Open Source Helpers](https://www.codetriage.com/devsecopsbr/kubernetes/badges/users.svg)](https://www.codetriage.com/devsecopsbr/kubernetes)
 
 Welcome to our open-source project focused on automating DevSecOps practices through pre-commit hooks. This project is dedicated to streamlining daily tasks related to Kubernetes deployments, cluster sanitization, security scanning, and so on.
+
+**Landing page:** https://devsecopson.github.io/pre-commit-hooks/ — available in English, Portuguese (Brazil), German and Spanish.
+
+## Landing page
+
+The static landing page lives in [`site/`](site/). It is built with Tailwind CSS, ships no CDN runtime, and is published by the `Pages` workflow.
+
+```shell
+cd site
+npm ci
+npm run build   # writes site/dist/
+npm run check   # validates anchors, locales and self-hosted assets
+```
+
+See [`docs/ci.md`](docs/ci.md) for the workflow and deployment details.
 
 ## Features
 

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="pre-commit-hooks">
+  <rect width="64" height="64" rx="8" fill="#07090c"/>
+  <rect x="2" y="2" width="60" height="60" rx="6" fill="none" stroke="#00ff9c" stroke-opacity=".55" stroke-width="2"/>
+  <path d="M16 20l10 12-10 12" fill="none" stroke="#00ff9c" stroke-width="4" stroke-linecap="square" stroke-linejoin="miter"/>
+  <path d="M32 44h16" fill="none" stroke="#00ff9c" stroke-width="4" stroke-linecap="square"/>
+</svg>

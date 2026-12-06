@@ -1,0 +1,57 @@
+<!doctype html>
+<html class="dark" lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>404 — pre-commit-hooks</title>
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#07090c" />
+    <link rel="icon" href="/pre-commit-hooks/assets/icon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/pre-commit-hooks/assets/app.css" />
+  </head>
+  <body class="scanlines grid min-h-screen place-items-center bg-ink-900 px-6 text-fog antialiased">
+    <main class="w-full max-w-xl">
+      <div class="terminal glow-border">
+        <div class="terminal-bar">
+          <span class="terminal-dot bg-alert"></span>
+          <span class="terminal-dot bg-amber"></span>
+          <span class="terminal-dot bg-phosphor"></span>
+          <span class="terminal-title">~/404 — route not found</span>
+        </div>
+        <div class="p-6 sm:p-8">
+          <p class="font-mono text-[11px] font-semibold uppercase tracking-caps text-alert">
+            404 · no such route
+          </p>
+          <h1 class="mt-4 font-mono text-3xl font-bold leading-tight tracking-[-0.03em] text-fog sm:text-4xl">
+            This path fails the gate.
+          </h1>
+          <p class="mt-4 text-sm leading-6 text-fog-muted">
+            The page you asked for is not in the tree. The hooks, however, are exactly where they should be.
+          </p>
+          <pre class="code mt-6"><span class="text-phosphor">$</span> pre-commit run 404 --all-files
+<span class="text-alert">✖ hook failed — route blocked</span></pre>
+          <div class="mt-7 flex flex-wrap items-center gap-3">
+            <a class="btn-primary" href="/pre-commit-hooks/">
+              Back to the gate
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                <path d="M5 12h14M13 6l6 6-6 6" />
+              </svg>
+            </a>
+            <a class="btn-ghost" href="https://github.com/DevSecOpsOn/pre-commit-hooks" rel="noopener noreferrer">
+              Open GitHub →
+            </a>
+          </div>
+          <p class="mt-8 font-mono text-[10px] uppercase tracking-caps text-fog-faint">
+            19 native hooks · 8 docker hooks · 13 tools
+          </p>
+        </div>
+      </div>
+    </main>
+  </body>
+</html>
