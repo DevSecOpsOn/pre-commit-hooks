@@ -1,0 +1,15 @@
+{
+  "name": "pre-commit-hooks-site",
+  "version": "1.0.0",
+  "private": true,
+  "description": "GitHub Pages landing page for DevSecOpsOn/pre-commit-hooks",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "check": "node check.mjs",
+    "preview": "node build.mjs && npx --yes serve dist -l 4173"
+  },
+  "devDependencies": {
+    "tailwindcss": "3.4.17"
+  }
+}

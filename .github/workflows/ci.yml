@@ -1,0 +1,169 @@
+name: CI
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+    branches: [master, main]
+  workflow_dispatch:
+  schedule:
+    # Weekly re-scan so new advisories surface even without a commit.
+    - cron: "31 4 * * 1"
+
+# Least privilege by default.
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHON_VERSION: "3.12"
+  GITLEAKS_VERSION: "8.24.0"
+
+jobs:
+  actions:
+    name: Actions lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install actionlint
+        run: |
+          bash <(curl -sSf https://raw.githubusercontent.com/rhysd/actionlint/main/scripts/download-actionlint.bash) 1.7.12
+      - name: Lint workflows
+        run: ./actionlint -color
+
+  manifests:
+    name: Hook manifests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Install validators
+        run: pip install --quiet pre-commit==4.0.1 PyYAML==6.0.2 yamllint==1.35.1
+      - name: Lint YAML
+        run: yamllint -d relaxed .pre-commit-hooks.yaml .pre-commit-hooks-docker.yaml docker-compose.yml
+      - name: Validate pre-commit manifests
+        run: |
+          pre-commit validate-manifest .pre-commit-hooks.yaml
+          pre-commit validate-manifest .pre-commit-hooks-docker.yaml
+      - name: Assert hook definitions are complete and unique
+        run: |
+          python - <<'PY'
+          import pathlib
+          import sys
+          import yaml
+
+          native = yaml.safe_load(pathlib.Path(".pre-commit-hooks.yaml").read_text())
+          docker = yaml.safe_load(pathlib.Path(".pre-commit-hooks-docker.yaml").read_text())
+
+          for label, hooks in (("native", native), ("docker", docker)):
+              if not isinstance(hooks, list) or not hooks:
+                  sys.exit(f"{label} manifest is empty")
+              ids = [hook.get("id") for hook in hooks]
+              if len(ids) != len(set(ids)):
+                  sys.exit(f"{label} manifest has duplicate hook ids")
+              for hook in hooks:
+                  for field in ("id", "name", "entry", "language"):
+                      if not hook.get(field):
+                          sys.exit(f"{label} hook {hook.get('id')!r} is missing {field}")
+
+          for hook in docker:
+              if not hook["entry"].startswith("docker-hooks/"):
+                  sys.exit(f"docker hook {hook['id']!r} does not point at docker-hooks/")
+
+          print(f"{len(native)} native hooks, {len(docker)} docker hooks")
+          PY
+
+  site:
+    name: Landing page
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - name: Install site dependencies
+        working-directory: site
+        run: npm ci --no-audit --no-fund
+      - name: Build static artifact
+        working-directory: site
+        run: npm run build
+      - name: Validate translations, anchors and assets
+        working-directory: site
+        run: npm run check
+      - name: Reject remote runtimes and empty files
+        run: |
+          test -s site/dist/index.html
+          test -s site/dist/404.html
+          test -s site/dist/assets/app.css
+          test -s site/dist/assets/app.js
+          test -s site/dist/assets/i18n.js
+          test -f site/dist/.nojekyll
+          if grep -R -E "cdn\\.tailwindcss\\.com|unpkg\\.com|cdn\\.jsdelivr\\.net" site/dist; then
+            echo "::error::The site bundle must not load a CDN runtime."
+            exit 1
+          fi
+
+  shellcheck:
+    name: ShellCheck
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install ShellCheck
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends shellcheck
+      - name: Lint hook scripts
+        run: |
+          find hooks docker-hooks tests -name '*.sh' -print0 \
+            | xargs -0 shellcheck -x --severity=error --format=gcc
+
+  secrets:
+    name: Secret scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install gitleaks
+        run: |
+          curl -sSfL \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" \
+            | tar -xz -C "$RUNNER_TEMP" gitleaks
+          "$RUNNER_TEMP/gitleaks" version
+      - name: Detect secrets in the working tree
+        run: |
+          "$RUNNER_TEMP/gitleaks" detect \
+            --source . --no-git --redact --verbose \
+            --config .gitleaks.toml
+
+  config-scan:
+    name: IaC misconfiguration scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Scan compose and hook manifests
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: config
+          scan-ref: .
+          severity: HIGH,CRITICAL
+          exit-code: "1"
+          format: table
+          skip-dirs: .git,.stitch,site/node_modules,site/dist,tests/fixtures,local-test-case,hooks/pluto/test
+          hide-progress: true
+
+  dependency-review:
+    name: Dependency review
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/dependency-review-action@v4
+        with:
+          fail-on-severity: high
