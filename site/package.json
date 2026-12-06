@@ -10,6 +10,6 @@
     "preview": "node build.mjs && npx --yes serve dist -l 4173"
   },
   "devDependencies": {
-    "tailwindcss": "3.4.17"
+    "tailwindcss": "4.3.5"
   }
 }
