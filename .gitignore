@@ -216,3 +216,9 @@ fabric.properties
 # Static site dependencies and build output
 site/node_modules/
 site/dist/
+
+# Autonomous repair credentials and local state
+.orunassa/skill/assets/repair-runtime/.env
+.orunassa/skill/assets/repair-runtime/workspace/
+__pycache__/
+*.pyc

@@ -1,0 +1,107 @@
+name: orunassa-repair
+
+x-repaird-deploy-labels: &repaird-deploy-labels
+  traefik.enable: "false"
+x-cli-deploy-labels: &cli-deploy-labels
+  traefik.enable: "false"
+
+x-service-policy: &service-policy
+  replicas: 1
+  mode: replicated
+  endpoint_mode: vip
+  update_config:
+    parallelism: 1
+    delay: 10s
+  restart_policy:
+    condition: any
+    delay: 5s
+    window: 120s
+  resources:
+    limits:
+      memory: 1G
+
+x-logging: &logging
+  driver: "json-file"
+  options:
+    max-size: "200k"
+    max-file: "10"
+
+# OpenHands Agent Server is ALWAYS an existing EXTERNAL Docker container.
+# Configure its reachable URL and matching session key in .env. It must mount
+# this project's repair-workspaces volume at the SAME /workspaces path.
+# This file never creates, starts, stops, or reconfigures that server.
+services:
+  repaird:
+    image: ${REPAIR_IMAGE:-orunassa-repair:1.18.2}
+    command: [repaird]
+    env_file: ["${REPAIR_ENV_FILE:-.env}"]
+    environment:
+      OPENHANDS_SERVER_URL: http://agent-server:8000
+    networks: [shared]
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "127.0.0.1:8788:8787"
+    volumes:
+      - repaird-home:/home/agent
+      - repair-workspaces:/workspaces
+      - repair-state:/var/lib/orunassa
+      - ${REPO_HOST_PATH:-./workspace}:/source:rw
+      - type: tmpfs
+        target: /tmp
+        tmpfs:
+          size: 2147483648
+          mode: 1777
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    deploy:
+      <<: *service-policy
+      labels:
+        <<: *repaird-deploy-labels
+        sablier.enable: "false"
+        sablier.group: "cicd"
+    logging: *logging
+
+  repair-cli:
+    profiles: [cli]
+    image: ${REPAIR_IMAGE:-orunassa-repair:1.18.2}
+    command: [cli]
+    env_file: ["${REPAIR_ENV_FILE:-.env}"]
+    environment:
+      OPENHANDS_SERVER_URL: http://agent-server:8000
+    networks: [shared]
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - repaird-home:/home/agent
+      - repair-workspaces:/workspaces
+      - repair-state:/var/lib/orunassa
+      - ${REPO_HOST_PATH:-./workspace}:/source:rw
+      - type: tmpfs
+        target: /tmp
+        tmpfs:
+          size: 2147483648
+          mode: 1777
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    deploy:
+      <<: *service-policy
+      labels:
+        <<: *cli-deploy-labels
+        sablier.enable: "false"
+        sablier.group: "cicd"
+    logging: *logging
+
+networks:
+  shared:
+    external: true
+    name: swarm2swarm
+
+volumes:
+  repaird-home:
+  repair-workspaces:
+    external: true
+    name: orunassa-repair_repair-workspaces
+  repair-state:

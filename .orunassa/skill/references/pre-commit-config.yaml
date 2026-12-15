@@ -1,0 +1,45 @@
+# Pre-commit hooks — template (.pre-commit-config.yaml)
+# Catches format/lint/secret issues BEFORE CI spends a runner. The infra agent
+# copies this to the project root and adapts the hooks to the components
+# present; contributors run `pre-commit install` once.
+# See https://pre-commit.com (pip install pre-commit).
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-added-large-files
+      - id: mixed-line-ending
+
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.24.3
+    hooks:
+      - id: gitleaks          # secrets never reach a commit
+
+  # Component hooks — keep ONLY the ones matching the project's components:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.11.0
+    hooks:
+      - id: ruff
+        args: [--fix]
+      - id: ruff-format
+        files: ^backend/
+
+  - repo: https://github.com/pre-commit/mirrors-eslint
+    rev: v9.24.0
+    hooks:
+      - id: eslint
+        files: ^web/
+        types_or: [ts, tsx, js, jsx]
+
+  - repo: local
+    hooks:
+      - id: dart-format
+        name: dart format (Flutter)
+        entry: sh -c 'command -v dart >/dev/null && dart format --set-exit-if-changed app_flutter/ || true'
+        language: system
+        files: ^app_flutter/
+        pass_filenames: false

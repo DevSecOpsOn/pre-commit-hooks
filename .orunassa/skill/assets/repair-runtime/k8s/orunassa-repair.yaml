@@ -1,0 +1,85 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: orunassa-dev
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: orunassa-repair-config
+  namespace: orunassa-dev
+data:
+  LLM_MODEL: moonshot/kimi-k2.5
+  # Existing EXTERNAL OpenHands Agent Server; this manifest never provisions one.
+  OPENHANDS_SERVER_URL: https://openhands.internal
+  INNGEST_REPAIR_MODE: direct
+  REPAIR_MAX_FILES: "12"
+  REPAIR_MAX_DIFF_LINES: "600"
+  REPAIR_MAX_ITERATIONS: "40"
+  REPAIR_TIMEOUT_SECONDS: "2700"
+  REPAIR_PUBLIC_EXECUTE_URL: https://repaird.example.com/v1/repairs/execute
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: repair-workspaces
+  namespace: orunassa-dev
+spec:
+  # The external Agent Server must mount this SAME volume at /workspaces.
+  accessModes: [ReadWriteMany] # Use an RWX-capable development StorageClass.
+  resources: {requests: {storage: 50Gi}}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: repair-state
+  namespace: orunassa-dev
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: {requests: {storage: 10Gi}}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: repaird
+  namespace: orunassa-dev
+spec:
+  selector: {app: repaird}
+  ports: [{port: 8787, targetPort: 8787}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: repaird
+  namespace: orunassa-dev
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: repaird}}
+  template:
+    metadata: {labels: {app: repaird}}
+    spec:
+      automountServiceAccountToken: false
+      securityContext: {runAsNonRoot: true, runAsUser: 10001, runAsGroup: 10001, fsGroup: 10001, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: repaird
+          image: ghcr.io/replace-owner/orunassa-repair:1.18.2
+          args: [repaird]
+          envFrom:
+            - {configMapRef: {name: orunassa-repair-config}}
+            - {secretRef: {name: orunassa-repair}}
+            - {secretRef: {name: openhands-llm}}
+          volumeMounts:
+            - {name: home, mountPath: /home/agent}
+            - {name: workspaces, mountPath: /workspaces}
+            - {name: state, mountPath: /var/lib/orunassa}
+            - {name: tmp, mountPath: /tmp}
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+          resources: {requests: {cpu: "1", memory: 2Gi}, limits: {cpu: "4", memory: 6Gi}}
+      volumes:
+        - {name: home, emptyDir: {}}
+        - {name: tmp, emptyDir: {sizeLimit: 2Gi}}
+        - name: workspaces
+          persistentVolumeClaim: {claimName: repair-workspaces}
+        - name: state
+          persistentVolumeClaim: {claimName: repair-state}
